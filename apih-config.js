@@ -10,4 +10,4 @@ window.APIH_OVERRIDE = {
   }
 };
 /* Versión del prototipo de despliegue. Fecha y commit se completan en el despliegue. */
-window.APIH_BUILD = { v: 'D1.9', b: '', c: '' };
+window.APIH_BUILD = { v: 'D1.10', b: '', c: '' };
