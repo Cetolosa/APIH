@@ -4,8 +4,28 @@ on:
   push:
     branches: [main]
 jobs:
+  revision:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: node tools/guardia-reglas.js && node tools/lint-terminos.js && node tools/verificar-modulos.js
+      - name: Paridad con el Prototipo Arquitectura (SPA, pruebas y servidor idénticos)
+        run: |
+          git clone -q --depth 1 https://github.com/Cetolosa/apih-prototipo-arquitectura ../arq
+          node tools/paridad.mjs ../arq
+      - run: node tools/empaquetar-migraciones.js && git diff --exit-code supabase/aplicar_en_supabase.sql   # el paquete para Supabase debe estar al día
+
   e2e:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        grupo: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -14,18 +34,14 @@ jobs:
           cache: npm
       - run: sudo apt-get update && sudo apt-get install -y postgresql libfaketime   # backend de pruebas: Postgres real con las migraciones del repositorio
       - run: npm ci
-      - run: node tools/guardia-reglas.js && node tools/lint-terminos.js && node tools/verificar-modulos.js
-      - name: Paridad con el Prototipo Arquitectura (SPA, pruebas y servidor idénticos)
-        run: |
-          git clone -q --depth 1 https://github.com/Cetolosa/apih-prototipo-arquitectura ../arq
-          node tools/paridad.mjs ../arq
-      - run: node tools/empaquetar-migraciones.js && git diff --exit-code supabase/aplicar_en_supabase.sql   # el paquete para Supabase debe estar al día
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
+        env:
+          GRUPO: ${{ matrix.grupo }}/4
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: junit-e2e
+          name: junit-e2e-${{ matrix.grupo }}
           path: test-results/e2e-junit.xml
 
   sql:
